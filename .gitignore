@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+DerivedData/
+.DS_Store
+
+# Secrets: never commit these
+*.p8
+.env
+.env.*
