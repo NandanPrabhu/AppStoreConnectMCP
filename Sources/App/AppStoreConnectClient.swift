@@ -1,4 +1,5 @@
 import Foundation
+import AsyncHTTPClient
 import Crypto
 
 /// Minimal App Store Connect API client.
@@ -74,10 +75,15 @@ actor AppStoreConnectClient {
         if !query.isEmpty {
             comps.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
         }
-        var req = URLRequest(url: comps.url!)
-        req.setValue("Bearer \(try token())", forHTTPHeaderField: "Authorization")
-        let (data, response) = try await URLSession.shared.data(for: req)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        // AsyncHTTPClient (SwiftNIO) behaves the same on macOS and Linux;
+        // Linux URLSession (libcurl) can hang against Apple's API.
+        var req = HTTPClientRequest(url: comps.url!.absoluteString)
+        req.headers.add(name: "Authorization", value: "Bearer \(try token())")
+        req.headers.add(name: "Accept", value: "application/json")
+        let res = try await HTTPClient.shared.execute(req, timeout: .seconds(30))
+        let body = try await res.body.collect(upTo: 10 * 1024 * 1024)
+        let data = Data(body.readableBytesView)
+        let status = Int(res.status.code)
         guard (200..<300).contains(status) else {
             throw ASCError.http(status, String(decoding: data.prefix(2000), as: UTF8.self))
         }

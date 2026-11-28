@@ -146,3 +146,7 @@ Sources/App/
 ## License
 
 MIT
+
+## Deployment
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for bearer-token auth, Docker and Cloud Run.

@@ -1,0 +1,8 @@
+.build/
+.swiftpm/
+.git/
+*.p8
+.env
+.env.*
+tool-calls.jsonl
+docs/

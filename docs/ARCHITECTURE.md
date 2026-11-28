@@ -113,3 +113,11 @@ struct MCPTool {
 - **Stateless HTTP**: simplest to run and scale, and works behind any load balancer.
 - **Read-only**: safe to hand to an autonomous agent.
 - **The key stays in the server**: the AI client only ever sees API results.
+
+## Tool-call log
+
+`CallLog.swift` appends one JSON line per `tools/call` to `tool-calls.jsonl` (override with `MCP_CALL_LOG=/path`, or `MCP_CALL_LOG=off`). Each line has `ts`, `tool`, `arguments`, `isError`, `error` (first 300 chars) and `durationMs`. Credentials are never logged. Use it to measure how often the model hits errors and how quickly it recovers:
+
+```bash
+jq -r '[.ts, .tool, (if .isError then "ERR " + .error else "ok" end)] | @tsv' tool-calls.jsonl
+```

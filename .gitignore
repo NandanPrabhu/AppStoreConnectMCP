@@ -7,3 +7,4 @@ DerivedData/
 *.p8
 .env
 .env.*
+tool-calls.jsonl
