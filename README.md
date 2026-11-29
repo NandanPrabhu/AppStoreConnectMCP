@@ -111,6 +111,9 @@ curl -s -X POST localhost:8080/mcp \
 | `ASC_PRIVATE_KEY` | one of these two | The PEM contents, for CI or secret managers |
 | `HOST` | no | Bind address (default `127.0.0.1`) |
 | `PORT` | no | Port (default `8080`) |
+| `MCP_AUTH_TOKEN` | if `HOST` isn't loopback | Bearer token clients must send. The server refuses to start off-localhost without it |
+| `ALLOWED_ORIGINS` | no | Extra browser origins, comma-separated, exact match |
+| `MCP_CALL_LOG` | no | Tool-call log path (default `tool-calls.jsonl`), or `off` |
 
 The server starts without credentials too. The tools then return a clear “not configured” message, which is handy for testing the MCP connection on its own.
 
@@ -125,7 +128,8 @@ Sources/App/
 ├── JSONValue.swift               # Dynamic JSON value (Codable)
 ├── MCPHandler.swift              # MCP methods: initialize, ping, tools/list, tools/call
 ├── Tools.swift                   # Tool definitions and handlers
-└── AppStoreConnectClient.swift   # ES256 JWT signing + App Store Connect requests
+├── AppStoreConnectClient.swift   # ES256 JWT signing + App Store Connect requests
+└── CallLog.swift                 # One JSON line per tool call (tool-calls.jsonl)
 ```
 
 ## Documentation
@@ -139,7 +143,7 @@ Sources/App/
 
 ## Security notes
 
-- The server binds to **127.0.0.1** and has **no authentication of its own**. Don’t expose it to a network as is. See [docs/SECURITY.md](docs/SECURITY.md).
+- The server binds to **127.0.0.1** by default. To expose it, set `MCP_AUTH_TOKEN` and serve it over HTTPS; it refuses to start on a non-loopback `HOST` without a token. See [docs/SECURITY.md](docs/SECURITY.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - Never commit your `.p8` file. `.gitignore` already blocks `*.p8` and `.env`.
 - Use a **Developer**-role key. The tools only read data.
 

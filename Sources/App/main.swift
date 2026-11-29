@@ -25,13 +25,21 @@ let extraOrigins = (Environment.get("ALLOWED_ORIGINS") ?? "")
     .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
 
 let handler = MCPHandler()
+
+// Create the App Store Connect client now, so config problems show at boot, not on the first call.
+if case .failure(let error) = ascClient {
+    app.logger.warning("App Store Connect not configured; tools will return this error: \(error)")
+}
 let encoder = JSONEncoder()
 
 /// Rejects browser requests from unexpected origins (DNS-rebinding protection).
 func originAllowed(_ req: Request) -> Bool {
     guard let origin = req.headers.first(name: .origin) else { return true }
-    return origin.hasPrefix("http://localhost") || origin.hasPrefix("http://127.0.0.1")
-        || extraOrigins.contains(origin)
+    if extraOrigins.contains(origin) { return true }
+    // Compare the parsed host exactly; a prefix match would accept http://localhost.evil.com.
+    guard let url = URLComponents(string: origin), let scheme = url.scheme, let host = url.host,
+          ["http", "https"].contains(scheme) else { return false }
+    return ["localhost", "127.0.0.1", "[::1]", "::1"].contains(host.lowercased())
 }
 
 /// Constant-time comparison so the token can't be guessed byte by byte from timing.

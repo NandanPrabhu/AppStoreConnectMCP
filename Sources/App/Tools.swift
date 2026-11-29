@@ -26,8 +26,15 @@ private func requireString(_ args: JSONValue, _ key: String) throws -> String {
     return v
 }
 
+/// Converts a JSON number to Int without trapping on NaN, infinity or huge values.
+private func safeInt(_ d: Double?, clampedTo range: ClosedRange<Int>) -> Int? {
+    guard let d, d.isFinite else { return nil }
+    let clamped = min(max(d.rounded(.towardZero), Double(range.lowerBound)), Double(range.upperBound))
+    return Int(clamped)
+}
+
 private func limit(_ args: JSONValue, default d: Int = 25) -> String {
-    String(min(max(Int(args["limit"]?.double ?? Double(d)), 1), 200))
+    String(safeInt(args["limit"]?.double, clampedTo: 1...200) ?? d)
 }
 
 /// Flattens a JSON:API response into [{id, type, ...attributes}] and pretty-prints it.
@@ -108,7 +115,7 @@ enum ToolRegistry {
             handler: { args in
                 let id = try requireString(args, "app_id")
                 var q = ["sort": "-createdDate", "limit": limit(args, default: 20)]
-                if let r = args["rating"]?.double { q["filter[rating]"] = String(Int(r)) }
+                if let r = safeInt(args["rating"]?.double, clampedTo: 1...5) { q["filter[rating]"] = String(r) }
                 if let t = args["territory"]?.string { q["filter[territory]"] = t.uppercased() }
                 return summarize(try await client().get("/v1/apps/\(id)/customerReviews", query: q))
             }
@@ -144,7 +151,9 @@ enum ToolRegistry {
                 }
                 var q: [String: String] = [:]
                 if case .object(let o)? = args["query"] {
-                    for (k, v) in o { q[k] = v.string ?? v.double.map { String(Int($0)) } }
+                    for (k, v) in o { q[k] = v.string ?? v.double.flatMap { d in
+                            Int(exactly: d).map(String.init) ?? (d.isFinite ? String(d) : nil)
+                        } }
                 }
                 return summarize(try await client().get(path, query: q))
             }

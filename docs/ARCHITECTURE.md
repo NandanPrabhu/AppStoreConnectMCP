@@ -90,7 +90,7 @@ struct MCPTool {
 
 ### API layer: `AppStoreConnectClient.swift`
 
-- Loaded once at startup from the environment (`Config.fromEnvironment()`). If config is missing, the error is kept and shown by each tool instead of crashing the server.
+- Created at startup from the environment (`Config.fromEnvironment()`; `main.swift` touches it so config problems are logged at boot). If config is missing, the error is kept and shown by each tool instead of crashing the server.
 - **Auth**: an ES256 JWT.
   - Header: `{alg: ES256, kid: <key id>, typ: JWT}`
   - Payload: `{iss: <issuer id>, iat, exp: iat + 15 min, aud: "appstoreconnect-v1"}`
